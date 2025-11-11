@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Flashcards">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='75' font-size='80'>📚</text></svg>">
+    <title>Visualizador de Flashcards</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+        }
+
+        .container {
+            max-width: 800px;
+            width: 100%;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .stats {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 15px;
+            border-radius: 10px;
+            backdrop-filter: blur(10px);
+        }
+
+        .card-container {
+            perspective: 1000px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            width: 100%;
+            min-height: 400px;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.6s;
+            cursor: pointer;
+        }
+
+        .card.flipped {
+            transform: rotateY(180deg);
+        }
+
+        .card-face {
+            position: absolute;
+            width: 100%;
+            min-height: 400px;
+            backface-visibility: hidden;
+            border-radius: 15px;
+            padding: 40px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .card-front {
+            background: white;
+            color: #333;
+        }
+
+        .card-back {
+            background: #4CAF50;
+            color: white;
+            transform: rotateY(180deg);
+        }
+
+        .card-content {
+            font-size: 1.5em;
+            line-height: 1.6;
+        }
+
+        .card-label {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            font-size: 0.9em;
+            font-weight: bold;
+            opacity: 0.7;
+            text-transform: uppercase;
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+
+        button {
+            padding: 15px 30px;
+            font-size: 1em;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: bold;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+            user-select: none;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        .btn-secondary {
+            background: white;
+            color: #667eea;
+        }
+
+        .btn-secondary:hover {
+            background: #f0f0f0;
+            transform: translateY(-2px);
+        }
+
+        .btn-success {
+            background: #4CAF50;
+            color: white;
+        }
+
+        .btn-danger {
+            background: #f44336;
+            color: white;
+        }
+
+        .progress-bar {
+            background: rgba(255, 255, 255, 0.2);
+            height: 10px;
+            border-radius: 5px;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+
+        .progress-fill {
+            background: #4CAF50;
+            height: 100%;
+            transition: width 0.3s;
+        }
+
+        .file-upload {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .file-upload input {
+            display: none;
+        }
+
+        .file-upload label {
+            display: inline-block;
+            padding: 15px 30px;
+            background: #667eea;
+            color: white;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            -webkit-tap-highlight-color: transparent;
+            touch-action: manipulation;
+            user-select: none;
+        }
+
+        .file-upload label:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+        }
+
+        .source-info {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            font-size: 0.8em;
+            opacity: 0.6;
+        }
+
+        #flashcard-area {
+            display: none;
+        }
+
+        .shuffle-btn {
+            background: #FF9800;
+            color: white;
+        }
+
+        .keyboard-hint {
+            text-align: center;
+            color: rgba(255, 255, 255, 0.8);
+            font-size: 0.9em;
+            margin-top: 10px;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 1.8em;
+            }
+
+            .card-face {
+                min-height: 350px;
+                padding: 30px 20px;
+            }
+
+            .card-content {
+                font-size: 1.2em;
+            }
+
+            button {
+                padding: 12px 20px;
+                font-size: 0.9em;
+            }
+
+            .controls {
+                flex-wrap: wrap;
+            }
+
+            .keyboard-hint {
+                display: none;
+            }
+        }
+
+        /* Instalación iOS */
+        .install-prompt {
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            text-align: center;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .install-prompt.show {
+            display: block;
+        }
+
+        .install-prompt h3 {
+            margin-bottom: 10px;
+            color: #667eea;
+        }
+
+        .install-prompt p {
+            color: #666;
+            line-height: 1.6;
+        }
+
+        .install-prompt .close-btn {
+            margin-top: 15px;
+            background: #667eea;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📚 Flashcards</h1>
+        </div>
+
+        <!-- Prompt de instalación para iOS -->
+        <div class="install-prompt" id="install-prompt">
+            <h3>📱 Instalar como App</h3>
+            <p>
+                Para usar en tu iPhone como app:<br>
+                1. Toca el botón <strong>Compartir</strong> 
+                <svg width="20" height="20" style="vertical-align: middle;"><rect x="8" y="2" width="4" height="10" fill="#007AFF"/><polygon points="10,2 6,6 8,6 8,8 12,8 12,6 14,6" fill="#007AFF"/><rect x="2" y="12" width="16" height="6" rx="1" fill="#007AFF"/></svg>
+                <br>
+                2. Selecciona <strong>"Añadir a pantalla de inicio"</strong><br>
+                3. ¡Listo! Tendrás el icono 📚 en tu iPhone
+            </p>
+            <button class="close-btn" onclick="closeInstallPrompt()">Entendido</button>
+        </div>
+
+        <div class="file-upload" id="upload-area">
+            <h2 style="margin-bottom: 20px;">Carga tu archivo CSV de flashcards</h2>
+            <input type="file" id="csvFile" accept=".csv">
+            <label for="csvFile">📁 Seleccionar archivo CSV</label>
+            <p style="margin-top: 15px; color: #666;">
+                Archivo generado por flashcard_generator
+            </p>
+        </div>
+
+        <div id="flashcard-area">
+            <div class="stats">
+                <div id="stats-text">Carta <span id="current">1</span> de <span id="total">0</span></div>
+            </div>
+
+            <div class="progress-bar">
+                <div class="progress-fill" id="progress"></div>
+            </div>
+
+            <div class="card-container">
+                <div class="card" id="card" onclick="flipCard()">
+                    <div class="card-face card-front">
+                        <div class="card-label">Pregunta</div>
+                        <div class="card-content" id="question"></div>
+                        <div class="source-info" id="source-front"></div>
+                    </div>
+                    <div class="card-face card-back">
+                        <div class="card-label">Respuesta</div>
+                        <div class="card-content" id="answer"></div>
+                        <div class="source-info" id="source-back"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="controls">
+                <button class="btn-secondary" onclick="previousCard()">⬅️ Anterior</button>
+                <button class="btn-primary" onclick="flipCard()">🔄 Voltear</button>
+                <button class="btn-secondary" onclick="nextCard()">Siguiente ➡️</button>
+            </div>
+
+            <div class="controls">
+                <button class="btn-shuffle shuffle-btn" onclick="shuffleCards()">🔀 Mezclar</button>
+                <button class="btn-secondary" onclick="resetProgress()">🔁 Reiniciar</button>
+            </div>
+
+            <div class="keyboard-hint">
+                💡 Usa las flechas ⬅️ ➡️ para navegar y ESPACIO para voltear
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let flashcards = [];
+        let currentIndex = 0;
+
+        // Detectar si es iOS y mostrar prompt de instalación
+        window.addEventListener('load', function() {
+            const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+            const isInStandaloneMode = ('standalone' in window.navigator) && (window.navigator.standalone);
+            
+            if (isIOS && !isInStandaloneMode) {
+                // Mostrar el prompt después de 2 segundos
+                setTimeout(() => {
+                    document.getElementById('install-prompt').classList.add('show');
+                }, 2000);
+            }
+        });
+
+        function closeInstallPrompt() {
+            document.getElementById('install-prompt').classList.remove('show');
+        }
+
+        // Cargar archivo CSV
+        document.getElementById('csvFile').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    parseCSV(e.target.result);
+                };
+                reader.readAsText(file);
+            }
+        });
+
+        function parseCSV(csv) {
+            const lines = csv.split('\n');
+            const headers = lines[0].split(',');
+            
+            flashcards = [];
+            for (let i = 1; i < lines.length; i++) {
+                if (lines[i].trim()) {
+                    const values = parseCSVLine(lines[i]);
+                    if (values.length >= 2) {
+                        flashcards.push({
+                            question: values[0],
+                            answer: values[1],
+                            source: values[2] || '',
+                            created_at: values[3] || ''
+                        });
+                    }
+                }
+            }
+
+            if (flashcards.length > 0) {
+                document.getElementById('upload-area').style.display = 'none';
+                document.getElementById('flashcard-area').style.display = 'block';
+                showCard(0);
+            }
+        }
+
+        function parseCSVLine(line) {
+            const result = [];
+            let current = '';
+            let inQuotes = false;
+
+            for (let i = 0; i < line.length; i++) {
+                const char = line[i];
+                
+                if (char === '"') {
+                    inQuotes = !inQuotes;
+                } else if (char === ',' && !inQuotes) {
+                    result.push(current.trim());
+                    current = '';
+                } else {
+                    current += char;
+                }
+            }
+            result.push(current.trim());
+            
+            return result;
+        }
+
+        function showCard(index) {
+            if (index < 0 || index >= flashcards.length) return;
+            
+            currentIndex = index;
+            const card = flashcards[index];
+            
+            document.getElementById('question').textContent = card.question;
+            document.getElementById('answer').textContent = card.answer;
+            document.getElementById('source-front').textContent = card.source;
+            document.getElementById('source-back').textContent = card.source;
+            document.getElementById('current').textContent = index + 1;
+            document.getElementById('total').textContent = flashcards.length;
+            
+            const progress = ((index + 1) / flashcards.length) * 100;
+            document.getElementById('progress').style.width = progress + '%';
+            
+            // Reset flip
+            document.getElementById('card').classList.remove('flipped');
+        }
+
+        function flipCard() {
+            document.getElementById('card').classList.toggle('flipped');
+        }
+
+        function nextCard() {
+            if (currentIndex < flashcards.length - 1) {
+                showCard(currentIndex + 1);
+            }
+        }
+
+        function previousCard() {
+            if (currentIndex > 0) {
+                showCard(currentIndex - 1);
+            }
+        }
+
+        function shuffleCards() {
+            for (let i = flashcards.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [flashcards[i], flashcards[j]] = [flashcards[j], flashcards[i]];
+            }
+            showCard(0);
+        }
+
+        function resetProgress() {
+            showCard(0);
+        }
+
+        // Atajos de teclado
+        document.addEventListener('keydown', function(e) {
+            if (flashcards.length === 0) return;
+            
+            switch(e.key) {
+                case 'ArrowLeft':
+                    previousCard();
+                    break;
+                case 'ArrowRight':
+                    nextCard();
+                    break;
+                case ' ':
+                    e.preventDefault();
+                    flipCard();
+                    break;
+            }
+        });
+    </script>
+</body>
+</html>
